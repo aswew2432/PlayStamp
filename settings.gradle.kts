@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // libsu is published under com.github.topjohnwu.libsu via JitPack.
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
