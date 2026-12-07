@@ -43,6 +43,7 @@ jobs:
               break
             fi
           done
+          if [ "$code" -ne 0 ]; then
           python3 - "$code" <<'PY'
           import re, sys
           code = sys.argv[1]
@@ -66,6 +67,7 @@ jobs:
           text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print(f"::error title=Build failed (exit {code})::{text}")
           PY
+          fi
           exit "$code"
 
       - name: Upload build log
