@@ -59,10 +59,10 @@ jobs:
               elif l.startswith('e: '):
                   errs.append(l)
           summary = errs[:200]
-          if 'What went wrong:' in lines:
-              i = lines.index('What went wrong:')
-              summary += lines[i:i + 25]
-          text = '\n'.join(summary) or '\n'.join(lines[-60:])
+          for i, l in enumerate(lines):
+              if 'What went wrong' in l or 'Caused by' in l or l.startswith('> Task') or l.startswith('FAILURE') or 'Could not' in l:
+                  summary += lines[i:i + 4]
+          text = '\n'.join(summary[:300]) or '\n'.join(lines[-60:])
           text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print(f"::error title=Build failed (exit {code})::{text}")
           PY
