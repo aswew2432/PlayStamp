@@ -76,9 +76,58 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          set +e
+          # Maven Central sometimes answers HTTP 429 on the runner; retry with backoff.
+          code=1
+          for attempt in 1 2 3 4; do
+            gradle --no-daemon --stacktrace :app:assembleDebug > build.log 2>&1
+            code=$?
+            [ "$code" -eq 0 ] && break
+            if grep -q "Too Many Requests\|status code 429\|Connection timed out\|Could not resolve" build.log && [ "$attempt" -lt 4 ]; then
+              echo "Attempt $attempt hit a transient network error; retrying in 90s"
+              sleep 90
+            else
+              break
+            fi
+          done
+          if [ "$code" -ne 0 ]; then
+          python3 - "$code" <<'PY'
+          import re, sys
+          code = sys.argv[1]
+          lines = open('build.log', encoding='utf-8', errors='replace').read().splitlines()
+          errs = []
+          for l in lines:
+              m = re.match(r'^e: (?:file://)?(.*?):(\d+):(\d+) (.*)$', l)
+              if m:
+                  path = m.group(1)
+                  if '/app/' in path:
+                      path = 'app/' + path.split('/app/', 1)[1]
+                  print(f"::error file={path},line={m.group(2)},col={m.group(3)}::{m.group(4)}")
+                  errs.append(l)
+              elif l.startswith('e: '):
+                  errs.append(l)
+          summary = errs[:200]
+          for i, l in enumerate(lines):
+              if 'What went wrong' in l or 'Caused by' in l or l.startswith('> Task') or l.startswith('FAILURE') or 'Could not' in l:
+                  summary += lines[i:i + 4]
+          text = '\n'.join(summary[:300]) or '\n'.join(lines[-60:])
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f"::error title=Build failed (exit {code})::{text}")
+          PY
+          fi
+          exit "$code"
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: RootInstaller-debug
@@ -803,7 +852,7 @@ class PackageInspector(private val context: Context) {
 ```kotlin
 package com.playstamp.rootinstaller.core
 
-import com.github.topjohnwu.superuser.Shell
+import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -1230,7 +1279,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -1333,7 +1381,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -1614,7 +1661,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -2045,6 +2091,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.compose.NavHost
@@ -2587,6 +2634,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // libsu is published under com.github.topjohnwu.libsu via JitPack.
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
