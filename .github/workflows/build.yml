@@ -30,8 +30,19 @@ jobs:
       - name: Build debug APK
         run: |
           set +e
-          gradle --no-daemon --stacktrace :app:assembleDebug > build.log 2>&1
-          code=$?
+          # Maven Central sometimes answers HTTP 429 on the runner; retry with backoff.
+          code=1
+          for attempt in 1 2 3 4; do
+            gradle --no-daemon --stacktrace :app:assembleDebug > build.log 2>&1
+            code=$?
+            [ "$code" -eq 0 ] && break
+            if grep -q "Too Many Requests\|status code 429\|Connection timed out\|Could not resolve" build.log && [ "$attempt" -lt 4 ]; then
+              echo "Attempt $attempt hit a transient network error; retrying in 90s"
+              sleep 90
+            else
+              break
+            fi
+          done
           python3 - "$code" <<'PY'
           import re, sys
           code = sys.argv[1]
