@@ -36,7 +36,7 @@ with split APKs in one session, OBB files copied for you, and the installer pack
 | 🏷️ **Custom installer name** | Set it to `com.android.vending`, `com.google.android.packageinstaller`, or none, and the app checks what was recorded. |
 | 📂 **OBB copy** | OBB files inside an XAPK are copied to `/sdcard/Android/obb/<package>/` after a successful install. |
 | 🕑 **History** | Lists your third-party apps with their installer. Reinstall or uninstall from the list. |
-| 🎨 **Material You** | Dynamic color on Android 12+, light, dark and AMOLED themes, and a fallback palette everywhere else. |
+| 🎨 **Material 3 design** | Dynamic color on Android 12+, light, dark and AMOLED themes, and a fallback palette everywhere else. |
 
 ## 🧭 Screens
 
