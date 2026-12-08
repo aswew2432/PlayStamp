@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RootInstaller — install APK, XAPK, APKS and APKM with Root or Shizuku</title>
+  <meta name="description" content="RootInstaller installs APK, XAPK, APKS and APKM files through Root (su) or Shizuku, with a custom installer package name.">
+  <style>
+    :root {
+      --bg: #f5fbf3;
+      --surface: #ffffff;
+      --primary: #3f6a4e;
+      --primary-soft: #c1eed2;
+      --ink: #171d19;
+      --muted: #414941;
+      --line: #dce5db;
+      --ok: #1f7a4a;
+      --bad: #b3261e;
+      --radius: 20px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1511;
+        --surface: #161d18;
+        --primary: #a5d2b6;
+        --primary-soft: #284e38;
+        --ink: #dee4dc;
+        --muted: #c1c9bf;
+        --line: #2c362e;
+        --ok: #8fdcaa;
+        --bad: #ffb4ab;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    a { color: var(--primary); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    header.top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.1rem; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #7fd1ae);
+      display: grid; place-items: center; color: #fff; font-weight: 800;
+    }
+    nav a { margin-left: 20px; text-decoration: none; color: var(--muted); font-weight: 500; }
+    nav a:hover { color: var(--primary); }
+
+    .hero {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center;
+      padding: 40px 0 72px;
+    }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary); font-weight: 600; font-size: 0.9rem;
+    }
+    h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; margin: 16px 0; letter-spacing: -0.02em; }
+    .lead { font-size: 1.15rem; color: var(--muted); max-width: 560px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 22px; border-radius: 999px; font-weight: 700; text-decoration: none;
+      border: 2px solid var(--primary);
+    }
+    .btn-primary { background: var(--primary); color: var(--bg); }
+    .btn-ghost { color: var(--primary); background: transparent; }
+    .btn:hover { opacity: 0.9; }
+
+    .phone {
+      justify-self: center;
+      width: min(340px, 90%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 36px;
+      padding: 12px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.18);
+    }
+    .phone img { width: 100%; height: auto; border-radius: 26px; display: block; }
+    .caption { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 12px; }
+
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 72px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 22px; text-align: center;
+    }
+    .stat strong { display: block; font-size: 1.6rem; color: var(--primary); }
+    .stat span { color: var(--muted); font-size: 0.95rem; }
+
+    section { padding: 24px 0 56px; }
+    h2 { font-size: 1.9rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); margin: 0 0 28px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 24px;
+    }
+    .icon {
+      width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+      background: var(--primary-soft); color: var(--primary); font-size: 1.3rem; margin-bottom: 14px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 1.12rem; }
+    .card p { margin: 0; color: var(--muted); }
+
+    .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+    .steps li {
+      counter-increment: step; position: relative; padding: 18px 18px 18px 64px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    }
+    .steps li::before {
+      content: counter(step); position: absolute; left: 18px; top: 16px;
+      width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--primary); color: var(--bg); font-weight: 700;
+    }
+    .steps code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; }
+
+    .split {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px;
+    }
+    .panel h3 { margin-top: 0; }
+    .panel ul { padding-left: 18px; margin: 0; color: var(--muted); }
+    .panel li { margin: 6px 0; }
+    .ok { color: var(--ok); font-weight: 600; }
+    .bad { color: var(--bad); font-weight: 600; }
+
+    .notice {
+      margin-top: 18px; padding: 16px 20px; border-radius: 14px;
+      background: var(--primary-soft); color: var(--ink); font-size: 0.95rem;
+    }
+
+    .final {
+      text-align: center; padding: 56px 24px; margin: 24px 0 0;
+      border-radius: 28px; background: linear-gradient(135deg, var(--primary), #7fd1ae);
+      color: #ffffff;
+    }
+    .final h2 { color: #ffffff; }
+    .final p { color: #ffffff; opacity: 0.92; max-width: 620px; margin: 0 auto 26px; }
+    .final .btn { border-color: #ffffff; }
+    .final .btn-primary { background: #ffffff; color: #1d4a32; }
+    .final .btn-ghost { color: #ffffff; }
+
+    footer {
+      padding: 32px 0 48px; color: var(--muted); font-size: 0.9rem; text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; text-align: center; padding-top: 16px; }
+      .lead { margin: 0 auto; }
+      .cta { justify-content: center; }
+      .stats { grid-template-columns: 1fr; }
+      .split { grid-template-columns: 1fr; }
+      nav a { margin-left: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand"><div class="logo">R</div>RootInstaller</div>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#requirements">Requirements</a>
+        <a href="https://github.com/aswew2432/PlayStamp">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div>
+          <span class="badge">Android 8.0+ · Root or Shizuku · No ads · No internet</span>
+          <h1>Install any APK bundle, your way.</h1>
+          <p class="lead">
+            RootInstaller installs <strong>.apk</strong>, <strong>.xapk</strong>, <strong>.apks</strong> and <strong>.apkm</strong>
+            files through root or Shizuku. Split APKs go in as one session, OBB files are copied for you,
+            and you choose the installer package name the app is recorded with.
+          </p>
+          <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/aswew2432/PlayStamp/releases/tag/v1.0.0">Download v1.0.0</a>
+            <a class="btn btn-ghost" href="https://github.com/aswew2432/PlayStamp">View source</a>
+          </div>
+        </div>
+        <figure class="phone" style="margin:0">
+          <img src="screenshot-install.png" alt="RootInstaller Install screen showing root and Shizuku status, the Select file button, package details with splits, and the live log">
+          <figcaption class="caption">Illustrative mockup of the Install screen</figcaption>
+        </figure>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><strong>4</strong><span>file formats supported</span></div>
+        <div class="stat"><strong>3</strong><span>screens: Install, History, Settings</span></div>
+        <div class="stat"><strong>0</strong><span>ads, trackers or internet access</span></div>
+      </div>
+
+      <section id="features">
+        <h2>Features</h2>
+        <p class="sub">Everything you need to install split bundles without a PC.</p>
+        <div class="grid">
+          <div class="card">
+            <div class="icon">📦</div>
+            <h3>Bundles and splits</h3>
+            <p>Reads <code>manifest.json</code> or <code>info.json</code> and installs the base APK plus every split in a single session.</p>
+          </div>
+          <div class="card">
+            <div class="icon">🔐</div>
+            <h3>Root or Shizuku</h3>
+            <p>Use <code>su</code> through libsu, or Shizuku's shell service. Status cards show whether each one is ready.</p>
+          </div>
+          <div class="card">
+            <div class="icon">🏷️</div>
+            <h3>Custom installer name</h3>
+            <p>Set the installer to <code>com.android.vending</code>, <code>com.google.android.packageinstaller</code>, or none. The app checks what was recorded.</p>
+          </div>
+          <div class="card">
+            <div class="icon">📂</div>
+            <h3>OBB copy</h3>
+            <p>OBB files inside an XAPK are copied to <code>/sdcard/Android/obb/&lt;package&gt;/</code> after a successful install.</p>
+          </div>
+          <div class="card">
+            <div class="icon">🕑</div>
+            <h3>History</h3>
+            <p>Lists your third-party apps with their installer. Reinstall or uninstall any of them from the list.</p>
+          </div>
+          <div class="card">
+            <div class="icon">🎨</div>
+            <h3>Material You</h3>
+            <p>Dynamic color on Android 12+, light, dark and AMOLED themes, and a fallback palette everywhere else.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how">
+        <h2>How an install works</h2>
+        <p class="sub">Every step is shown in the live log on the Install screen.</p>
+        <ol class="steps">
+          <li><strong>Pick a file.</strong> The picked file is copied into app cache. Bundles are unpacked there.</li>
+          <li><strong>Stage the splits.</strong> Files are copied to <code>/data/local/tmp/rootinstaller/</code> so the root or shell user can read them.</li>
+          <li><strong>Create a session.</strong> <code>pm install-create -i &lt;installer&gt; [-r] [-d] [-g]</code></li>
+          <li><strong>Write each split.</strong> <code>pm install-write -S &lt;size&gt; &lt;session&gt; &lt;name&gt; &lt;path&gt;</code></li>
+          <li><strong>Commit and verify.</strong> <code>pm install-commit</code>, then <code>pm list packages -i</code> confirms the installer. On failure the session is abandoned and the error is shown.</li>
+        </ol>
+      </section>
+
+      <section id="requirements">
+        <h2>Requirements</h2>
+        <p class="sub">Pick the method that fits your device.</p>
+        <div class="split">
+          <div class="panel">
+            <h3>Root mode</h3>
+            <ul>
+              <li>A rooted device with Magisk, KernelSU or similar</li>
+              <li>Grant <code>su</code> to RootInstaller when prompted</li>
+              <li>Android 8.0 (API 26) or newer</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Shizuku mode</h3>
+            <ul>
+              <li>Install <a href="https://shizuku.rikka.app/">Shizuku</a> and start it with wireless debugging or adb</li>
+              <li>Tap <strong>Request permission</strong> in the Install screen</li>
+              <li>No root needed</li>
+            </ul>
+          </div>
+        </div>
+        <div class="notice">
+          The installer name is only the value recorded by <code>pm install -i</code>. Apps that check Google Play
+          directly, such as with Play Integrity, can still tell they were not installed from Play.
+        </div>
+      </section>
+
+      <section class="final">
+        <h2>Ready to install?</h2>
+        <p>Download the latest build, install it on your phone, and pick your first bundle.</p>
+        <div class="cta" style="justify-content:center">
+          <a class="btn btn-primary" href="https://github.com/aswew2432/PlayStamp/releases/tag/v1.0.0">Download RootInstaller v1.0.0</a>
+          <a class="btn btn-ghost" href="https://github.com/aswew2432/PlayStamp">Source on GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      RootInstaller · Debug build for testing · Open source on <a href="https://github.com/aswew2432/PlayStamp">GitHub</a>
+    </footer>
+  </div>
+</body>
+</html>
